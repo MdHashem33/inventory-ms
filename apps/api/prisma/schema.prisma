@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum ItemStatus {
+  IN_STOCK
+  LOW_STOCK
+  ORDERED
+  DISCONTINUED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  password     String
+  role         Role       @default(STAFF)
+  refreshToken String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Category {
+  id          String          @id @default(cuid())
+  name        String          @unique
+  description String?
+  color       String          @default("#6366f1")
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  items       InventoryItem[]
+
+  @@map("categories")
+}
+
+model Supplier {
+  id        String          @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  website   String?
+  notes     String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  items     InventoryItem[]
+
+  @@map("suppliers")
+}
+
+model InventoryItem {
+  id          String     @id @default(cuid())
+  name        String
+  description String?
+  sku         String?    @unique
+  quantity    Int        @default(0)
+  minQuantity Int        @default(5)
+  maxQuantity Int?
+  unit        String     @default("units")
+  price       Float?
+  cost        Float?
+  status      ItemStatus @default(IN_STOCK)
+  location    String?
+  tags        String[]
+  categoryId  String?
+  supplierId  String?
+  category    Category?  @relation(fields: [categoryId], references: [id])
+  supplier    Supplier?  @relation(fields: [supplierId], references: [id])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  auditLogs   AuditLog[]
+
+  @@map("inventory_items")
+}
+
+model AuditLog {
+  id        String         @id @default(cuid())
+  userId    String
+  itemId    String?
+  action    String
+  details   String?
+  oldValue  String?
+  newValue  String?
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id])
+  item      InventoryItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
